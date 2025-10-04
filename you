@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ouvre la caméra selfie</title>
+  <style>
+    html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,Arial}
+    .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+    video{max-width:100%;width:360px;border-radius:8px;background:#000}
+    button{padding:10px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;font-size:16px}
+    .notice{font-size:14px;color:#444;text-align:center;max-width:420px}
+    .error{color:#a00}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>Scanner : la caméra selfie va démarrer</h2>
+    <video id="video" autoplay playsinline muted></video>
+    <div class="notice">Si la caméra ne démarre pas automatiquement, appuie sur le bouton ci-dessous et accepte la demande d'autorisation.</div>
+    <button id="startBtn" type="button">Démarrer la caméra</button>
+    <div id="status" class="notice"></div>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const startBtn = document.getElementById('startBtn');
+    const status = document.getElementById('status');
+
+    async function startCamera() {
+      status.textContent = 'Demande d’accès à la caméra…';
+      try {
+        // On demande préférentiellement la caméra frontale (facingMode: "user")
+        const constraints = {
+          audio: false,
+          video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        };
+
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        status.textContent = 'Caméra active. Autorisation accordée.';
+        // Afficher la vidéo non muette pour que l'autoplay fonctionne dans certains navigateurs (ici video muted true est sûr)
+      } catch (err) {
+        console.error(err);
+        status.innerHTML = '<span class="error">Impossible d’accéder à la caméra : ' + (err.message || err.name) + '</span>';
+      }
+    }
+
+    // Essayer automatiquement au chargement (peut être bloqué par certains navigateurs)
+    window.addEventListener('load', () => {
+      // lancer après un petit délai pour améliorer la probabilité que la requête monte correctement
+      setTimeout(() => {
+        // certains navigateurs réclament un geste utilisateur — la promesse peut être rejetée
+        startCamera();
+      }, 300);
+    });
+
+    // Bouton de secours (geste utilisateur)
+    startBtn.addEventListener('click', () => startCamera());
+  </script>
+</body>
+</html>
